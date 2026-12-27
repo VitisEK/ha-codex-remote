@@ -1,0 +1,7 @@
+[agents.security_reviewer]
+description = "Nezavisla bezpecnostni kontrola HA Codex Remote."
+config_file = "agents/security_reviewer.toml"
+
+[agents.addon_programmer]
+description = "Implementace zmen a opravy vracene bezpecnostnim reviewerem."
+config_file = "agents/addon_programmer.toml"

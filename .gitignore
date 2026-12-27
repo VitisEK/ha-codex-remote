@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+*.log
+*.tar
+*.tar.gz
+*.zip
+auth.json
+options.json
+browser-profile/
+browser-home/
+pairing-audit/

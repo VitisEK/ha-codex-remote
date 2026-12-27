@@ -1,0 +1,54 @@
+name: HA Codex Remote
+version: "0.1.0"
+slug: ha_codex_remote
+description: Experimental native Codex Remote host with embedded Chromium and a setup terminal
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+ingress: true
+ingress_port: 8099
+panel_admin: true
+panel_title: Codex Remote
+panel_icon: mdi:robot-outline
+apparmor: true
+backup: cold
+backup_exclude:
+  - agent-user/.codex
+  - agent-user/.codex/*
+  - agent-root/.codex
+  - agent-root/.codex/*
+  - browser-home
+  - browser-home/*
+  - browser-profile
+  - browser-profile/*
+  - pairing-audit
+  - pairing-audit/*
+map:
+  - type: homeassistant_config
+    read_only: true
+    path: /run/ha-config-private/source
+options:
+  config_read_enabled: false
+  config_read_files: []
+  remote_auto_start: true
+  allowed_user_ids: []
+  browser_mode: desktop
+  browser_persistent_profile: true
+  browser_width: 1440
+  browser_height: 900
+  browser_start_url: about:blank
+schema:
+  config_read_enabled: bool
+  config_read_files:
+    - str
+  remote_auto_start: bool
+  allowed_user_ids:
+    - str
+  browser_mode: list(disabled|headless|desktop)
+  browser_persistent_profile: bool
+  browser_width: int(800,2560)
+  browser_height: int(600,1600)
+  browser_start_url: str

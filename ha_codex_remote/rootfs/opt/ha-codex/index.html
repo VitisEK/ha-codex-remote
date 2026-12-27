@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HA Codex Remote</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6f7;--surface:#fff;--text:#202124;--muted:#59636d;--border:#cfd8dc;--primary:#007da8;--primary-text:white;--warning:#855600;--good:#1a6932;--focus:#007da8}
+@media(prefers-color-scheme:dark){:root{--bg:#111718;--surface:#1c2428;--text:#e5ecef;--muted:#afbec5;--border:#46565f;--primary:#6dd0f6;--primary-text:#08202b;--warning:#ffd180;--good:#9cdaaa;--focus:#6dd0f6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1220px;margin:auto;padding:20px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}h1{font-size:25px;margin:0;font-weight:650}h2{font-size:18px;margin:0 0 10px}p{margin:6px 0 12px}.muted{color:var(--muted)}button,a.action{font:inherit;font-weight:600;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);cursor:pointer;text-decoration:none;white-space:normal;text-align:center}button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}button.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}button:disabled{opacity:.5;cursor:not-allowed}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);margin-bottom:16px;flex-wrap:wrap}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:4px 4px 0 0;background:none;color:var(--muted)}.tabs button[aria-selected="true"]{border-bottom-color:var(--primary);color:var(--text);font-weight:700}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0}.data-label{color:var(--muted);font-size:13px;font-weight:600}.data-value{font-size:18px;font-weight:650;overflow-wrap:anywhere;margin:5px 0 0}.note{border-left:3px solid var(--warning);background:var(--surface);padding:10px 14px;border-radius:4px;color:var(--warning);margin-bottom:16px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.cmd{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;display:flex;gap:8px;align-items:center;margin:8px 0}.cmd code{font-size:14px;min-width:0;word-break:break-word;flex:1}.cmd button{flex:none}.steps{padding-left:22px;margin:0}.steps li{padding:0 0 13px}.steps li::marker{font-weight:bold}.frame{width:100%;height:max(540px,65vh);background:#121212;border:1px solid var(--border);border-radius:8px}.status-good{color:var(--good)}.status-warn{color:var(--warning)}[hidden]{display:none!important}.small{font-size:13px}
+@media(max-width:680px){main{padding:14px 12px}h1{font-size:21px}.grid{grid-template-columns:1fr;gap:8px}.card{padding:13px}.data-value{font-size:17px}.frame{height:max(420px,60vh)}.cmd{align-items:flex-start}.cmd code{padding:8px 0}.tabs button{flex:1;padding-inline:8px}}
+.login-content{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:12px}
+.login-content img{width:160px;height:160px;border-radius:8px}
+.login-code{font-size:22px;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<main>
+<header><h1>HA Codex Remote</h1><button id="lang" aria-label="Change language">CZ</button></header>
+<div class="tabs" role="tablist" aria-label="Codex Remote">
+<button id="tab-setup" role="tab" aria-selected="true" aria-controls="setup" data-key="setup">Setup</button>
+<button id="tab-terminal" role="tab" aria-selected="false" aria-controls="terminal" data-key="terminal">Terminal</button>
+<button id="tab-browser" role="tab" aria-selected="false" aria-controls="browser" data-key="browser">Browser</button>
+</div>
+<section id="setup" role="tabpanel" aria-labelledby="tab-setup">
+<div class="grid" aria-live="polite">
+<div class="card"><div class="data-label" data-key="account">ChatGPT account</div><div class="data-value" id="auth">—</div></div>
+<div class="card"><div class="data-label" data-key="relay">Remote host</div><div class="data-value" id="remote">—</div></div>
+<div class="card"><div class="data-label" data-key="chromium">Chromium / MCP</div><div class="data-value" id="browserStatus">—</div><div id="mcpStatus" class="muted small"></div></div>
+</div>
+<div class="note" data-key="experimental">Remote Control on Linux is experimental. A running daemon does not confirm that your phone has paired successfully.</div>
+<div class="card">
+<div class="row"><h2 data-key="pairing">Connect your phone</h2><button class="primary" data-open="terminal" data-key="openTerminal">Open terminal</button></div>
+<ol class="steps">
+<li>
+<p data-key="loginStep">Sign in to your ChatGPT account.</p>
+<p data-key="devicePurpose">Use your phone’s Camera app to scan the sign-in QR code.</p>
+<p id="deviceSettings"><a href="https://chatgpt.com/#settings/Security" target="_blank" rel="noopener noreferrer" data-key="deviceSettings">Enable device code sign-in in ChatGPT Security</a></p>
+<button id="deviceStart" class="primary" data-key="deviceStart">Sign in with QR code</button>
+<p id="deviceFeedback" role="status" hidden></p>
+<div id="devicePrompt" class="login-content" hidden>
+<img id="deviceQr" width="160" height="160" alt="">
+<div>
+<p data-key="deviceHint">Scan the QR code with your phone, sign in, and enter this one-time code.</p>
+<code id="deviceCode" class="login-code"></code>
+<p><a class="action" href="https://auth.openai.com/codex/device" target="_blank" rel="noopener noreferrer" data-key="deviceLink">Open OpenAI sign-in</a></p>
+</div>
+</div>
+</li>
+<li><div data-key="startStep">Start Remote Control (the add-on also attempts this automatically after login).</div><div class="cmd"><code>codex remote-control start</code><button data-copy="codex remote-control start" data-key="copy">Copy</button></div></li>
+<li><div data-key="pairStep">Pair the phone with this host.</div>
+<button id="pairStart" class="primary" data-key="pairStart">Generate Remote pairing QR</button>
+<a id="pairAudit" class="action" target="_blank" rel="noopener noreferrer" data-key="pairAudit">Pairing history (JSON)</a>
+<p id="pairFeedback" role="status" hidden></p>
+<div id="pairPrompt" class="login-content" hidden>
+<img id="pairQr" width="160" height="160" alt="">
+<div>
+<p data-key="pairHint">Scan with your phone camera or open the link on your phone.</p>
+<p><a id="pairLink" class="action" target="_blank" rel="noopener noreferrer" data-key="pairLink">Open in ChatGPT</a></p>
+<span data-key="pairManual">Manual code</span> <code id="pairCode"></code>
+</div>
+</div><div class="cmd"><code>codex remote-control pair</code><button data-copy="codex remote-control pair" data-key="copy">Copy</button></div><div class="muted" data-key="mobileStep">In the ChatGPT app, open Codex / Remote, add a computer and enter the code. Use the same account and workspace. Do not share the code.</div></li>
+</ol>
+<p class="muted small" id="details" aria-live="polite"></p>
+<p class="small" id="feedback" role="status"></p>
+</div>
+</section>
+<section id="terminal" role="tabpanel" aria-labelledby="tab-terminal" hidden>
+<div class="toolbar"><a id="terminalNew" class="action" target="_blank" rel="noopener" data-key="newTab">Open in new tab</a><button id="terminalReload" data-key="reload">Reconnect</button></div>
+<iframe id="terminalFrame" class="frame" title="Codex setup terminal"></iframe>
+<p class="muted small" data-key="terminalHint">This terminal runs inside the add-on. Do not enter commands from an untrusted source.</p>
+</section>
+<section id="browser" role="tabpanel" aria-labelledby="tab-browser" hidden>
+<div id="browserDisabled" class="note" hidden></div>
+<div id="browserTools" hidden>
+<p id="browserPending" class="muted" role="status" hidden></p>
+<div class="toolbar"><a id="browserNew" class="action" target="_blank" rel="noopener" data-key="newTab">Open in new tab</a><button id="browserReload" data-key="reload">Reconnect</button></div>
+<iframe id="browserFrame" class="frame" title="Embedded Chromium desktop"></iframe>
+<p class="muted small" data-key="browserHint">Chromium is shared with Codex through the local Playwright MCP server. You can sign in to Home Assistant here. The live desktop is available in this panel, not in the native Remote tab.</p>
+</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const translations={
+en:{setup:"Setup",terminal:"Terminal",browser:"Browser",account:"ChatGPT account",relay:"Remote host",chromium:"Chromium / MCP",experimental:"Remote Control on Linux is experimental. A running daemon does not confirm that your phone has paired successfully.",pairing:"Connect your phone",openTerminal:"Open terminal",loginStep:"Sign in with the ChatGPT account you use on your phone.",startStep:"Start Remote Control (the add-on also attempts this automatically after login).",pairStep:"Generate a one-time pairing code directly in the terminal.",mobileStep:"In the ChatGPT app, open Codex / Remote, add a computer and enter the code. Use the same account and workspace. Do not share the code.",copy:"Copy",newTab:"Open in new tab",reload:"Reconnect",terminalHint:"This terminal runs inside the add-on. Do not enter commands from an untrusted source.",browserHint:"Chromium is shared with Codex through the local Playwright MCP server. You can sign in to Home Assistant here. The live desktop is available in this panel, not in the native Remote tab.",checking:"Checking…",login_required:"Sign in required",chatgpt_required:"ChatGPT login required",signed_in:"Signed in",waiting_login:"Waiting for login",starting:"Starting…",started:"Start succeeded",retrying:"Start failed · retrying",unsupported:"CLI not supported",manual:"Manual start",ready:"CDP responding",disabled:"Disabled",configured:"MCP configured",error:"MCP setup failed",unavailable:"Status unavailable",copied:"Command copied.",copyFailed:"Select and copy the command manually.",headless:"Headless mode: Codex can use the browser, but there is no live desktop. Change browser_mode to desktop and restart to view it.",browserOff:"The browser is disabled in the add-on configuration.",browserWait:"Browser mode is not available yet. Wait for the status to update.",restricted:"Unprivileged agent",root:"Configuration-write mode (container root)",auto:"Automatic start",manualMode:"Manual start"},
+cs:{setup:"Připojení",terminal:"Terminál",browser:"Prohlížeč",account:"Účet ChatGPT",relay:"Vzdálený hostitel",chromium:"Chromium / MCP",experimental:"Remote Control na Linuxu je experimentální. Spuštěný démon nepotvrzuje úspěšné spárování telefonu.",pairing:"Připojení telefonu",openTerminal:"Otevřít terminál",loginStep:"Přihlas se ke stejnému účtu ChatGPT, který používáš v telefonu.",startStep:"Spusť Remote Control (doplněk se o spuštění pokusí také automaticky po přihlášení).",pairStep:"Vygeneruj jednorázový párovací kód přímo v terminálu.",mobileStep:"V aplikaci ChatGPT otevři Codex / Remote, přidej počítač a zadej kód. Použij stejný účet a pracovní prostor. Kód nikomu nesděluj.",copy:"Kopírovat",newTab:"Otevřít v nové kartě",reload:"Znovu připojit",terminalHint:"Terminál běží uvnitř doplňku. Nespouštěj příkazy z nedůvěryhodných zdrojů.",browserHint:"Chromium je sdílený s Codexem přes místní Playwright MCP server. Můžeš zde přihlásit Home Assistant. Živý obraz je dostupný zde, nikoliv v nativní záložce Remote.",checking:"Ověřuji…",login_required:"Vyžaduje přihlášení",chatgpt_required:"Přihlas se účtem ChatGPT",signed_in:"Přihlášeno",waiting_login:"Čeká na přihlášení",starting:"Spouští se…",started:"Spuštění proběhlo",retrying:"Spuštění selhalo · opakuji",unsupported:"CLI nepodporuje funkci",manual:"Ruční start",ready:"CDP odpovídá",disabled:"Vypnuto",configured:"MCP nastaveno",error:"Nastavení MCP selhalo",unavailable:"Stav nedostupný",copied:"Příkaz zkopírován.",copyFailed:"Označ a zkopíruj příkaz ručně.",headless:"Režim headless: Codex může používat prohlížeč, ale živý obraz není dostupný. Pro jeho zobrazení změň browser_mode na desktop a restartuj doplněk.",browserOff:"Prohlížeč je vypnutý v konfiguraci doplňku.",browserWait:"Režim prohlížeče zatím není známý. Vyčkej na aktualizaci stavu.",restricted:"Neprivilegovaný agent",root:"Zápis konfigurace (root v kontejneru)",auto:"Automatické spouštění",manualMode:"Ruční spouštění"}};
+Object.assign(translations.en, {
+  pairing:"Sign-in and Remote pairing", pairStep:"Pair this host with your phone.",
+  pairStart:"Generate Remote pairing QR", pairHint:"Scan with your phone camera and open ChatGPT with the same account and workspace.",
+  pairLink:"Open in ChatGPT", pairManual:"Manual code", pairWorking:"Requesting a pairing code…",
+  pairAudit:"Pairing history (JSON)", pairRateLimited:"Wait a moment before requesting another pairing code.",
+  pairError:"Could not generate a pairing code. Check that Remote has started.", pairExpired:"The pairing code expired. Generate a new QR code.",
+  loginStep:"Sign in to the ChatGPT account you use on your phone.",
+  devicePurpose:"Scan the sign-in QR with your phone’s Camera app. Remote uses a separate pairing code in step 3.",
+  deviceSettings:"Enable device code sign-in in ChatGPT Security",
+  deviceStart:"Show sign-in QR code", deviceHint:"Scan the QR code with your phone, sign in, and enter this one-time code.",
+  deviceLink:"Open OpenAI sign-in", deviceStarting:"Requesting a one-time code…",
+  deviceError:"Sign-in did not finish. Check that Device Code login is enabled in ChatGPT and try again."
+});
+Object.assign(translations.cs, {
+  pairing:"Přihlášení a spárování Remote", pairStep:"Spáruj tento server s telefonem.",
+  pairStart:"Vygenerovat párovací QR pro Remote", pairHint:"Naskenuj běžným fotoaparátem telefonu a otevři ChatGPT se stejným účtem a pracovním prostorem.",
+  pairLink:"Otevřít v ChatGPT", pairManual:"Kód pro ruční zadání", pairWorking:"Získávám párovací kód…",
+  pairAudit:"Historie párování (JSON)", pairRateLimited:"Chvíli počkej a pak zkus požádat o nový párovací kód.",
+  pairError:"Párovací kód se nepodařilo získat. Zkontroluj, že Remote běží.", pairExpired:"Platnost párovacího kódu vypršela. Vygeneruj nový QR kód.",
+  loginStep:"Přihlas se ke stejnému účtu ChatGPT, který používáš v telefonu.",
+  devicePurpose:"Přihlašovací QR naskenuj běžným fotoaparátem telefonu. Remote používá samostatný párovací kód z kroku 3.",
+  deviceSettings:"Povolit přihlášení kódem zařízení v nastavení ChatGPT",
+  deviceStart:"Zobrazit QR pro přihlášení", deviceHint:"Naskenuj QR kód telefonem, přihlas se a zadej tento jednorázový kód.",
+  deviceLink:"Otevřít přihlášení OpenAI", deviceStarting:"Získávám jednorázový kód…",
+  deviceError:"Přihlášení se nedokončilo. Ověř v nastavení ChatGPT, že je povolené přihlášení kódem zařízení, a zkus to znovu."
+});
+let lang=navigator.language.startsWith("cs")?"cs":"en", status={}, current="setup";
+const base=new URL(location.href);base.search="";base.hash="";if(!base.pathname.endsWith("/"))base.pathname+="/";
+const terminalUrl=new URL("terminal/",base);
+const browserUrl=new URL("browser/vnc.html",base);
+browserUrl.search=new URLSearchParams({autoconnect:"1",resize:"scale",path:new URL("browser/websockify",base).pathname.replace(/^\//,"")}).toString();
+$("terminalNew").href=terminalUrl; $("browserNew").href=browserUrl;
+$("pairAudit").href = new URL("remote-pair/audit", base);
+function t(key){return translations[lang][key]||key}
+function state(id,value){const el=$(id);el.textContent=t(value||"checking");el.className="data-value "+(["signed_in","started","ready"].includes(value)?"status-good":["retrying","unsupported","login_required","chatgpt_required","unavailable"].includes(value)?"status-warn":"");}
+function browserDisplay(){const desktop=status.browserMode==="desktop";$("browserTools").hidden=!desktop;$("browserDisabled").hidden=desktop;$("browserDisabled").textContent=t(status.browserMode==="headless"?"headless":status.browserMode==="disabled"?"browserOff":"browserWait");$("browserPending").hidden=status.browser==="ready";$("browserPending").textContent=t(status.browser||"checking");if(desktop&&current==="browser"&&status.browser==="ready"&&!$("browserFrame").getAttribute("src"))$("browserFrame").src=browserUrl;}
+function render(){renderDeviceLogin();renderPairing();document.documentElement.lang=lang;$("lang").textContent=lang==="cs"?"EN":"CZ";document.querySelectorAll("[data-key]").forEach(el=>el.textContent=t(el.dataset.key));state("auth",status.auth);state("remote",status.remote);state("browserStatus",status.browser);$("mcpStatus").textContent=status.mcp?t(status.mcp):"";$("details").textContent=[status.cli,status.agentMode?t(status.agentMode==="config_write"?"root":"restricted"):null,typeof status.autoStart==="boolean"?t(status.autoStart?"auto":"manualMode"):null].filter(Boolean).join(" · ");browserDisplay();}
+function selectTab(name){current=name;for(const tab of ["setup","terminal","browser"]){$("tab-"+tab).setAttribute("aria-selected",String(tab===name));$(tab).hidden=tab!==name;}if(name==="terminal"&&!$("terminalFrame").getAttribute("src"))$("terminalFrame").src=terminalUrl;browserDisplay();}
+$("lang").addEventListener("click",()=>{lang=lang==="cs"?"en":"cs";render()});
+for(const tab of ["setup","terminal","browser"]){$("tab-"+tab).addEventListener("click",()=>selectTab(tab));$("tab-"+tab).addEventListener("keydown",event=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;event.preventDefault();const all=["setup","terminal","browser"];const i=all.indexOf(tab);const next=event.key==="Home"?all[0]:event.key==="End"?all[2]:all[(i+(event.key==="ArrowRight"?1:2))%3];selectTab(next);$("tab-"+next).focus()});}
+document.querySelectorAll("[data-open]").forEach(el=>el.addEventListener("click",()=>selectTab(el.dataset.open)));
+document.querySelectorAll("[data-copy]").forEach(el=>el.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(el.dataset.copy);$("feedback").textContent=t("copied")}catch{$("feedback").textContent=t("copyFailed")}}));
+$("terminalReload").addEventListener("click",()=>{$("terminalFrame").src=terminalUrl});$("browserReload").addEventListener("click",()=>{$("browserFrame").src=browserUrl});
+async function update(){try{const response=await fetch(new URL("status.json",base),{cache:"no-store"});if(!response.ok)throw Error();status=await response.json();if(Date.now()/1000-status.updatedAt>120)throw Error()}catch{status={auth:"unavailable",remote:"unavailable",browser:"unavailable"}}render()}
+const deviceUrl = new URL("device-login", base);
+let device = {phase:"idle"}, deviceRequest = false;
+
+function renderDeviceLogin() {
+  const phase = device.phase;
+  const signedIn = phase === "signed_in" || status.auth === "signed_in";
+  const pending = phase === "pending" && !signedIn;
+  $("deviceStart").hidden = signedIn || pending;
+  $("deviceStart").disabled = deviceRequest || phase === "starting";
+  $("devicePrompt").hidden = !pending;
+  $("deviceCode").textContent = pending ? device.code : "";
+  $("deviceSettings").hidden = signedIn;
+  if (pending && !$("deviceQr").hasAttribute("src")) {
+    $("deviceQr").src = new URL("device-login.png", base);
+  }
+  const message = signedIn ? "signed_in" : phase === "starting" ? "deviceStarting" : phase === "error" ? "deviceError" : "";
+  if ($("deviceFeedback").textContent !== (message ? t(message) : "")) {
+    $("deviceFeedback").textContent = message ? t(message) : "";
+  }
+  $("deviceFeedback").hidden = !message;
+}
+
+async function updateDeviceLogin(start = false) {
+  if (deviceRequest) return;
+  deviceRequest = true;
+  renderDeviceLogin();
+  try {
+    const response = await fetch(deviceUrl, {
+      method:start ? "POST" : "GET",
+      headers:start ? {"X-Codex-Login":"start"} : {},
+      cache:"no-store",
+      signal:AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw Error();
+    device = await response.json();
+  } catch {
+    device = {phase:"error"};
+  } finally {
+    deviceRequest = false;
+    renderDeviceLogin();
+  }
+}
+
+let pairingMessage = "", pairingExpiry;
+
+function renderPairing() {
+  $("pairStart").disabled = status.remote !== "started" || pairingMessage === "pairWorking";
+  $("pairFeedback").hidden = !pairingMessage;
+  if (pairingMessage && $("pairFeedback").textContent !== t(pairingMessage)) {
+    $("pairFeedback").textContent = t(pairingMessage);
+  }
+}
+
+function clearPairing() {
+  clearTimeout(pairingExpiry);
+  $("pairPrompt").hidden = true;
+  $("pairQr").removeAttribute("src");
+  $("pairLink").removeAttribute("href");
+  $("pairCode").textContent = "";
+}
+
+$("pairStart").addEventListener("click", async () => {
+  pairingMessage = "pairWorking";
+  renderPairing();
+  try {
+    const response = await fetch(new URL("remote-pair", base), {
+      method:"POST", headers:{"X-Codex-Login":"start"}, cache:"no-store",
+      signal:AbortSignal.timeout(28000)
+    });
+    if (response.status === 429) {
+      pairingMessage = "pairRateLimited";
+      return;
+    }
+    if (!response.ok) throw Error();
+    const pair = await response.json();
+    const expiry = typeof pair.expiresAt === "number"
+      ? pair.expiresAt * (pair.expiresAt < 1e12 ? 1000 : 1)
+      : Date.parse(pair.expiresAt);
+    const life = expiry - Date.now();
+    if (!Number.isFinite(life) || life <= 0) throw Error();
+    clearPairing();
+    $("pairQr").src = pair.qr;
+    $("pairLink").href = pair.link;
+    $("pairCode").textContent = pair.manualCode || "—";
+    $("pairPrompt").hidden = false;
+    pairingMessage = "";
+    pairingExpiry = setTimeout(() => {
+      clearPairing();
+      if (pairingMessage !== "pairWorking") pairingMessage = "pairExpired";
+      renderPairing();
+    }, life);
+  } catch {
+    pairingMessage = "pairError";
+  } finally {
+    renderPairing();
+  }
+});
+
+$("deviceStart").addEventListener("click", () => updateDeviceLogin(true));
+render();update();updateDeviceLogin();
+setInterval(update,5000);
+setInterval(updateDeviceLogin,2000);
+</script>
+</body>
+</html>
